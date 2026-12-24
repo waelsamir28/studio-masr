@@ -3,13 +3,35 @@ import React, { useState } from 'react';
 interface ApiKeyModalProps { isOpen: boolean; onClose: () => void; lang: 'en' | 'ar'; }
 
 export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, lang }) => {
-  const [key, setKey] = useState(localStorage.getItem('masri-gemini-api-key') || '');
+  const [key, setKey] = useState('');
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [showKey, setShowKey] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSave = () => { localStorage.setItem('masri-gemini-api-key', key.trim()); setSaved(true); setTimeout(() => { setSaved(false); onClose(); }, 1500); };
+  const handleSave = async () => {
+    const trimmed = key.trim();
+    if (!trimmed) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/config/api-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || (lang === 'ar' ? 'فشل الحفظ' : 'Save failed'));
+      setSaved(true);
+      setTimeout(() => { setSaved(false); onClose(); }, 1200);
+    } catch (err: any) {
+      setError(err?.message || (lang === 'ar' ? 'فشل الاتصال بالسيرفر' : 'Could not reach server'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 animate-fade-in" onClick={onClose}>
@@ -30,10 +52,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, lang 
           <input type={showKey ? 'text' : 'password'} value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIzaSy..." className="input w-full px-3 py-3 text-sm" dir="ltr" />
           <button onClick={() => setShowKey(!showKey)} className="absolute left-3 top-1/2 -translate-y-1/2 text-txt-muted hover:text-accent transition-colors"><i className={`fas ${showKey ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i></button>
         </div>
-        <button onClick={handleSave} disabled={!key.trim()} className={`w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 ${saved ? 'bg-emerald-500 text-white' : key.trim() ? 'btn-primary' : 'bg-surface2 text-txt-muted cursor-not-allowed border border-border'}`}>
-          {saved ? <><i className="fas fa-check"></i>{lang === 'ar' ? 'تم الحفظ' : 'Saved'}</> : <><i className="fas fa-save"></i>{lang === 'ar' ? 'حفظ' : 'Save'}</>}
+        {error && (
+          <p className="text-[11px] text-red-400 mb-3 flex items-center gap-1.5"><i className="fas fa-circle-exclamation"></i><span dir="auto">{error}</span></p>
+        )}
+        <button onClick={handleSave} disabled={!key.trim() || busy} className={`w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 ${saved ? 'bg-emerald-500 text-white' : key.trim() && !busy ? 'btn-primary' : 'bg-surface2 text-txt-muted cursor-not-allowed border border-border'}`}>
+          {saved ? <><i className="fas fa-check"></i>{lang === 'ar' ? 'تم الحفظ' : 'Saved'}</> : busy ? <><i className="fas fa-spinner fa-spin"></i>{lang === 'ar' ? 'جاري الحفظ...' : 'Saving...'}</> : <><i className="fas fa-save"></i>{lang === 'ar' ? 'حفظ' : 'Save'}</>}
         </button>
-        <p className="text-[9px] text-txt-muted text-center mt-2.5">{lang === 'ar' ? 'يُحفظ محلياً فقط' : 'Stored locally only'}</p>
+        <p className="text-[9px] text-txt-muted text-center mt-2.5">{lang === 'ar' ? 'يُحفظ محلياً على جهازك فقط' : 'Stored locally on your device only'}</p>
       </div>
     </div>
   );
