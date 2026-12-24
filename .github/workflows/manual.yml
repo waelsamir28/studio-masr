@@ -31,7 +31,7 @@ jobs:
 
       - name: Package as Windows Installer (NSIS, one-click)
         shell: bash
-        run: npx electron-builder --win nsis --x64 2>&1 | tee build-nsis.log
+        run: npx electron-builder --win nsis --x64 --publish never 2>&1 | tee build-nsis.log
 
       - name: Publish build diagnostics on failure
         if: failure()
@@ -81,7 +81,7 @@ jobs:
 
       - name: Package as Portable EXE
         shell: bash
-        run: npx electron-builder --win portable --x64 2>&1 | tee build-portable.log
+        run: npx electron-builder --win portable --x64 --publish never 2>&1 | tee build-portable.log
 
       - name: Publish build diagnostics on failure
         if: failure()
