@@ -7,11 +7,11 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
-  build-exe:
+  build-nsis:
     runs-on: windows-latest
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -30,11 +30,17 @@ jobs:
         run: npm run build
 
       - name: Package as Windows Installer (NSIS, one-click)
-        run: npx electron-builder --win nsis --x64
-
-      - name: Show outputs
         shell: bash
-        run: ls -la release/
+        run: npx electron-builder --win nsis --x64 2>&1 | tee build-nsis.log
+
+      - name: Publish build diagnostics on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tail -80 build-nsis.log > diag.txt || echo "no log" > diag.txt
+          gh issue create --title "NSIS build failed (run ${{ github.run_id }})" --body-file diag.txt || true
 
       - name: Create/Update GitHub Release with installer
         shell: bash
@@ -53,3 +59,41 @@ jobs:
           else
             gh release create "$TAG" "$EXE" --title "Masri Voice Studio $TAG" --notes "$NOTES"
           fi
+
+  build-portable:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Web App + Server Bundle
+        run: npm run build
+
+      - name: Package as Portable EXE
+        shell: bash
+        run: npx electron-builder --win portable --x64 2>&1 | tee build-portable.log
+
+      - name: Publish build diagnostics on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tail -80 build-portable.log > diag.txt || echo "no log" > diag.txt
+          gh issue create --title "Portable build failed (run ${{ github.run_id }})" --body-file diag.txt || true
+
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Studio-Masr-Portable
+          path: release/*.exe

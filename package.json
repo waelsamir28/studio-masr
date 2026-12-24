@@ -17,10 +17,6 @@
     "appId": "com.masri.voicestudio",
     "productName": "Masri Voice Studio",
     "asar": false,
-    "toolsets": {
-      "nsis": "1.2.1",
-      "winCodeSign": "1.1.0"
-    },
     "files": [
       "electron-main.cjs",
       "dist/**/*",
