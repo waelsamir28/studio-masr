@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build-exe:
     runs-on: windows-latest
@@ -16,36 +19,37 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install Dependencies
-        run: npm install
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: npm ci --no-audit --no-fund
 
-      - name: Install Electron & Builder
-        run: npm install --save-dev electron electron-builder
-
-      - name: Build Web App
+      - name: Build Web App + Server Bundle
         run: npm run build
 
-      - name: Package as Windows EXE
-        run: |
-          node -e "
-          const fs = require('fs');
-          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          pkg.main = 'electron-main.cjs';
-          pkg.build = {
-            appId: 'com.waelsamir.studiomasr',
-            productName: 'Studio-Masr',
-            directories: { output: 'dist-electron' },
-            win: { target: ['portable'] },
-            files: ['dist/**/*', 'electron-main.cjs']
-          };
-          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
-          "
-          npx electron-builder --win portable
+      - name: Package as Windows Installer (NSIS, one-click)
+        run: npx electron-builder --win nsis --x64
 
-      - name: Upload EXE Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Studio-Masr-Windows-EXE
-          path: dist-electron/*.exe
+      - name: Show outputs
+        shell: bash
+        run: ls -la release/
+
+      - name: Create/Update GitHub Release with installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          EXE=$(ls release/*.exe | head -1)
+          echo "Installer: $EXE"
+          NOTES="تنزيل مباشر لتطبيق **Masri Voice Studio** لويندوز — تثبيت بنقرة واحدة، بدون أي متطلبات إضافية.
+
+          Direct download of the Masri Voice Studio Windows installer (one-click install, no Node.js required)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$EXE" --clobber
+          else
+            gh release create "$TAG" "$EXE" --title "Masri Voice Studio $TAG" --notes "$NOTES"
+          fi
