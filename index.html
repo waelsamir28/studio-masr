@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masri Voice Studio</title>
+    <meta name="description" content="A professional AI Text-to-Speech generator specialized in Egyptian dialect with 50+ distinct character tones and emotions." />
+    <meta property="og:title" content="Masri Voice Studio" />
+    <meta property="og:description" content="A professional AI Text-to-Speech generator specialized in Egyptian dialect with 50+ distinct character tones and emotions." />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['Alexandria', 'Cairo', 'sans-serif'],
+              sans: ['Cairo', 'Alexandria', 'sans-serif'],
+              mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+            colors: {
+              canvas: 'var(--bg-canvas)',
+              panel: 'var(--bg-panel)',
+              well: 'var(--bg-well)',
+              elevated: 'var(--bg-elevated)',
+              line: 'var(--border-line)',
+              'line-strong': 'var(--border-strong)',
+              ink: {
+                primary: 'var(--text-primary)',
+                secondary: 'var(--text-secondary)',
+                muted: 'var(--text-muted)',
+              },
+              signal: {
+                DEFAULT: 'var(--accent)',
+                hover: 'var(--accent-hover)',
+                soft: 'var(--accent-soft)',
+                ink: 'var(--accent-ink)',
+              },
+              ambermark: 'var(--amber)',
+            },
+            boxShadow: {
+              cta: '0 6px 20px -6px rgba(255, 84, 54, 0.55)',
+              panel: '0 10px 30px -18px rgba(0, 0, 0, 0.45)',
+            },
+          },
+        },
+      };
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800;900&family=Cairo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+      /* Crisp Daylight Broadcast Paper (Light Mode) */
+      :root {
+        --bg-canvas: #f3f4f7;
+        --bg-panel: #ffffff;
+        --bg-well: #e9ecf1;
+        --bg-elevated: #f8f9fb;
+        --border-line: #d5dae3;
+        --border-strong: #b6bfce;
+
+        --text-primary: #0d111a;
+        --text-secondary: #3f4859;
+        --text-muted: #657085;
+
+        --accent: #e03e1f;
+        --accent-hover: #be3116;
+        --accent-soft: rgba(224, 62, 31, 0.11);
+        --accent-ink: #ffffff;
+        --amber: #d9820a;
+      }
+
+      /* Midnight Broadcast Slate (Dark Mode) */
+      .dark {
+        --bg-canvas: #0b0e14;
+        --bg-panel: #131722;
+        --bg-well: #1b2130;
+        --bg-elevated: #171c29;
+        --border-line: #273044;
+        --border-strong: #394561;
+
+        --text-primary: #f6f8fc;
+        --text-secondary: #b4bdd0;
+        --text-muted: #7f8ca4;
+
+        --accent: #ff5436;
+        --accent-hover: #e64226;
+        --accent-soft: rgba(255, 84, 54, 0.15);
+        --accent-ink: #ffffff;
+        --amber: #f5a524;
+      }
+
+      html {
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: 'Cairo', sans-serif;
+        font-weight: 600;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body {
+        min-height: 100vh;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      /* Tactile button feedback */
+      .btn-tactile {
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
+      }
+      .btn-tactile:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+
+      /* Custom studio range sliders */
+      input[type="range"].studio-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 5px;
+        border-radius: 9999px;
+        background: var(--border-strong);
+        outline: none;
+      }
+      input[type="range"].studio-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 9999px;
+        background: var(--accent);
+        cursor: pointer;
+        border: 2.5px solid var(--bg-panel);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+        transform: scale(1.18);
+      }
+      input[type="range"].studio-slider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 9999px;
+        background: var(--accent);
+        cursor: pointer;
+        border: 2.5px solid var(--bg-panel);
+      }
+
+      /* Scrollbars */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--border-strong);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--text-muted);
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      @keyframes toast-enter {
+        from {
+          opacity: 0;
+          transform: translate(-50%, -12px);
+        }
+        to {
+          opacity: 1;
+          transform: translate(-50%, 0);
+        }
+      }
+      .animate-toast-enter {
+        animation: toast-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "react/": "https://aistudiocdn.com/react@^19.2.0/",
+        "react": "https://aistudiocdn.com/react@^19.2.0",
+        "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
