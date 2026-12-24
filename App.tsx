@@ -7,6 +7,7 @@ import { DictionaryModal } from './components/DictionaryModal';
 import { BatchModal } from './components/BatchModal';
 import { PersonasModal } from './components/PersonasModal';
 import { BackupModal } from './components/BackupModal';
+import { ApiKeyModal } from './components/ApiKeyModal';
 import { ScriptTemplate } from './data/scriptTemplates';
 import {
   GeneratedSpeech,
@@ -83,6 +84,7 @@ const App: React.FC = () => {
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [isPersonasOpen, setIsPersonasOpen] = useState(false);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [isApiKeyOpen, setIsApiKeyOpen] = useState(false);
 
   const scriptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -96,6 +98,14 @@ const App: React.FC = () => {
     loadRecordingsFromDB().then((saved) => {
       if (saved.length > 0) setHistory(saved);
     });
+
+    // Desktop/first-run check: if the server has no Gemini key configured, ask once.
+    fetch('/api/config/status')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.hasKey === false) setIsApiKeyOpen(true);
+      })
+      .catch(() => { /* server unreachable — ignore */ });
   }, []);
 
   useEffect(() => {
@@ -732,6 +742,12 @@ const App: React.FC = () => {
           onClose={() => setIsBackupOpen(false)}
         />
       )}
+
+      <ApiKeyModal
+        isOpen={isApiKeyOpen}
+        onClose={() => setIsApiKeyOpen(false)}
+        lang={lang}
+      />
     </div>
   );
 };

@@ -1,21 +1,64 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'fs';
+
 import { GoogleGenAI } from '@google/genai';
 import type { GenerateContentResponse } from '@google/genai';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// App root works in all modes: Electron desktop build (MASRI_APP_ROOT), the
+// bundled CJS build and the tsx dev server (resolve from the entry script path).
+const APP_ROOT = process.env.MASRI_APP_ROOT || path.dirname(path.resolve(process.argv[1] || '.'));
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '20mb' }));
 
+// ---- Runtime configuration endpoints (desktop/API key management) -------
+app.get('/api/config/status', (_req: Request, res: Response) => {
+  res.json({ hasKey: Boolean(getEffectiveApiKey()) });
+});
+
+app.post('/api/config/api-key', (req: Request, res: Response) => {
+  const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+  if (!apiKey || apiKey.length < 10) {
+    res.status(400).json({ error: 'Invalid API key.' });
+    return;
+  }
+  try {
+    saveApiKey(apiKey);
+    res.json({ ok: true, hasKey: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || 'Failed to store API key.' });
+  }
+});
+
+// ---- API key management -------------------------------------------------
+// The desktop build stores the user-provided Gemini key here so it survives restarts.
+const CONFIG_DIR = process.env.MASRI_DATA_DIR || path.join(APP_ROOT, '.config');
+const API_KEY_FILE = path.join(CONFIG_DIR, 'gemini-api-key.txt');
+
+let persistedApiKey: string | null = null;
+try {
+  if (fs.existsSync(API_KEY_FILE)) {
+    const stored = fs.readFileSync(API_KEY_FILE, 'utf-8').trim();
+    if (stored) persistedApiKey = stored;
+  }
+} catch (_e) { /* ignore unreadable key file */ }
+
+const getEffectiveApiKey = (): string | null =>
+  process.env.GEMINI_API_KEY || process.env.API_KEY || persistedApiKey || null;
+
+const saveApiKey = (apiKey: string): void => {
+  fs.mkdirSync(CONFIG_DIR, { recursive: true });
+  fs.writeFileSync(API_KEY_FILE, apiKey.trim(), 'utf-8');
+  persistedApiKey = apiKey.trim();
+};
+
 // Shared server-side Gemini client utility
 const getGeminiClient = () => {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  const apiKey = getEffectiveApiKey();
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
@@ -32,7 +75,7 @@ const getGeminiClient = () => {
 // Dedicated v1beta Gemini client for TTS / audio (interactions API with speech_metadata & speech_config)
 let cachedAudioClient: GoogleGenAI | null = null;
 const getAudioGeminiClient = () => {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  const apiKey = getEffectiveApiKey();
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
@@ -1004,14 +1047,14 @@ const setupServer = async () => {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    app.use(express.static(path.resolve(APP_ROOT, 'dist')));
     app.use((_req: Request, res: Response) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      res.sendFile(path.resolve(APP_ROOT, 'dist', 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, process.env.MASRI_BIND || '0.0.0.0', () => {
+    console.log(`Server listening on ${process.env.MASRI_BIND || '0.0.0.0'}:${PORT}`);
   });
 };
 
