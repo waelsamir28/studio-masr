@@ -1,32 +1,51 @@
-# This is a basic workflow that is manually triggered
+name: Build Windows EXE
 
-name: Manual workflow
-
-# Controls when the action will run. Workflow runs when manually triggered using the UI
-# or API.
 on:
   workflow_dispatch:
-    # Inputs the workflow accepts.
-    inputs:
-      name:
-        # Friendly description to be shown in the UI instead of 'name'
-        description: 'Person to greet'
-        # Default value if no value is explicitly provided
-        default: 'World'
-        # Input has to be provided for the workflow to run
-        required: true
-        # The data type of the input
-        type: string
+  push:
+    branches: [ main ]
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "greet"
-  greet:
-    # The type of runner that the job will run on
-    runs-on: ubuntu-latest
+  build-exe:
+    runs-on: windows-latest
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-    # Runs a single command using the runners shell
-    - name: Send greeting
-      run: echo "Hello ${{ inputs.name }}"
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Install Electron & Builder
+        run: npm install --save-dev electron electron-builder
+
+      - name: Build Web App
+        run: npm run build
+
+      - name: Package as Windows EXE
+        run: |
+          node -e "
+          const fs = require('fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          pkg.main = 'electron-main.cjs';
+          pkg.build = {
+            appId: 'com.waelsamir.studiomasr',
+            productName: 'Studio-Masr',
+            directories: { output: 'dist-electron' },
+            win: { target: ['portable'] },
+            files: ['dist/**/*', 'electron-main.cjs']
+          };
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+          "
+          npx electron-builder --win portable
+
+      - name: Upload EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Studio-Masr-Windows-EXE
+          path: dist-electron/*.exe
